@@ -223,9 +223,17 @@ const OnyxPortfolio = () => {
             <img src={basics.avatar} alt={basics.name} className="h-full w-full object-cover" />
           </div>
           <div>
-            <h1 style={serif} className="text-[28px] leading-tight tracking-wide">
-              {basics.name}
-            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h1 style={serif} className="text-[28px] leading-tight tracking-wide">
+                {basics.name}
+              </h1>
+              {basics.badge && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-500">
+                  <Icon icon="lucide:trophy" className="size-3" />
+                  {basics.badge}
+                </span>
+              )}
+            </div>
             <p className="mt-0.5 font-mono text-[13px] text-[var(--muted)]">{basics.headline}</p>
             <p className="mt-1 flex items-center gap-1 font-mono text-[11px] text-[var(--soft)]">
               <Icon icon="lucide:map-pin" className="size-3" /> {basics.location}

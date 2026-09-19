@@ -10,6 +10,9 @@ export const basics = {
   name: "Rohit Kumar Kashyap",
   firstName: "Rohit",
   headline: "Full-Stack Engineer · Django / FastAPI / React / Next.js",
+  // Shown as a badge under the name. Three wins out of four entered, all
+  // between July and September 2026.
+  badge: "3x Hackathon Winner",
   location: "India",
   email: "rohitkashyapmrt@gmail.com",
   avatar: "/images/profile.png",
@@ -21,7 +24,8 @@ export const basics = {
     github: "https://github.com/rohit-jsfreaky",
     linkedin: "https://www.linkedin.com/in/r2609/",
     twitter: "https://x.com/rohit_jsfreaky",
-    website: "https://rohitcodes.me/",
+    // rohitcodes.me expired in September 2026. This is the live domain.
+    website: "https://rohitbuilds.tech/",
   },
   githubUser: "rohit-jsfreaky",
 };
@@ -138,11 +142,29 @@ export const contributions = [
   },
 ];
 
+/**
+ * Three hackathon wins out of four entered, July to September 2026.
+ * No prize amounts here on purpose: Rohit's call, and the build is the point.
+ */
 export const achievements = [
   {
-    title: "🏆 Won the Unlayer Hackathon",
+    title: "🏆 3 hackathon wins from 4 entered",
     description:
-      "Winner of the \"Build with Elements\" hackathon by Unlayer (YC W22).",
+      "Four hackathons in two months, won three of them.",
+  },
+  {
+    title: "🏆 Winner — Sibyl Labs Hackathon",
+    description:
+      "Built Cairn, a browser-memory MCP server that lets an AI agent learn a site once and replay it with zero model calls.",
+  },
+  {
+    title: "🏆 Winner — Build with Elements, Unlayer (YC W22)",
+    description: "Built Shipped, an open-source developer tool.",
+  },
+  {
+    title: "🏆 Winner — Syndicate by Maximor",
+    description:
+      "Built Tieout, an accounts-payable exception desk that learns a policy from a single human approval.",
   },
   {
     title: "🔀 Contributor at Graphify (YC S26)",
