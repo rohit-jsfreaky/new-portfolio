@@ -113,7 +113,7 @@ export const packages = npmPackages;
 
 /**
  * Contributions to other people's repositories. Star counts and the merged
- * state of every PR were checked against the GitHub API on 2026-09-14.
+ * state of every PR were checked against the GitHub API on 2026-09-28.
  * Graphify says "commits shipped", never "merged PRs" — that project's
  * maintainers cherry-pick and close the PR, so the merged count really is 0
  * while the commits are genuinely on main.
@@ -121,17 +121,17 @@ export const packages = npmPackages;
 export const contributions = [
   {
     repo: "OpenClaw",
-    stars: "390k",
+    stars: "391k",
     url: "https://github.com/openclaw/openclaw",
     summary:
       "1 PR merged to main in an open-source personal AI assistant — fixed default vaults being dropped during memory-wiki configure.",
   },
   {
     repo: "Graphify",
-    stars: "117k",
+    stars: "122k",
     url: "https://github.com/Graphify-Labs/graphify",
     summary:
-      "3 commits shipped to main in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
+      "5 commits shipped to main in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
   },
   {
     repo: "Reflex",
@@ -169,6 +169,6 @@ export const achievements = [
   {
     title: "🔀 Contributor at Graphify (YC S26)",
     description:
-      "3 commits shipped to main in Graphify, a code knowledge-graph engine built by a YC S26 company.",
+      "5 commits shipped to main in Graphify, a code knowledge-graph engine built by a YC S26 company.",
   },
 ];
