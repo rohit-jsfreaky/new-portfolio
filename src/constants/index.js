@@ -758,6 +758,7 @@ export const experiences = [
     icon: "/assets/company/techorigins.jpg",
     iconBg: "#383E56",
     date: "July 2025 - Present",
+    tech: ["Next.js", "React", "Django", "FastAPI", "PostgreSQL", "AWS", "CI/CD", "DevOps", "AI Agents", "Postman"],
     points: [
       "Lead engineer across 14+ production SaaS products on Django, FastAPI, Node.js, Next.js, PostgreSQL, Redis and AWS.",
       "Cut the TransferPitch transfers dashboard endpoint from roughly five minutes to under one second via query projection, a generated sort column, three-tier Redis caching and cursor pagination.",
@@ -772,6 +773,7 @@ export const experiences = [
     icon: "/assets/company/revenza.jpg",
     iconBg: "#383E56",
     date: "May 2025 - July 2025",
+    tech: ["React", "React Native", "TypeScript", "Tailwind CSS"],
     points: [
       "Built and optimized custom ERP modules in React.js, cutting manual processing time by roughly 30% for internal teams.",
       "Improved front-end performance across the platform, taking page load times down by around 25% through component and bundle optimization.",
@@ -784,6 +786,7 @@ export const experiences = [
     icon: "/assets/company/corider.jpg",
     iconBg: "#383E56",
     date: "Jan 2025 - May 2025",
+    tech: ["React Native", "TypeScript"],
     points: [
       "Improved React Native app performance by roughly 40% through render optimization and Redux state management.",
       "Shipped real-time chat supporting 500+ concurrent users with sub-100 ms message delivery.",
@@ -796,6 +799,7 @@ export const experiences = [
     icon: "/assets/company/cogent.png",
     iconBg: "#383E56",
     date: "July 2024 - Dec 2024",
+    tech: ["React", "Next.js", "React Native", "Node.js", "Express", "MongoDB"],
     points: [
       "Built 5+ full-stack web applications with React, Node.js, Express, PostgreSQL and Redis, including an esports tournament platform with authentication, payments and an admin console.",
       "Shipped 50+ REST endpoints handling 100+ requests per second, cutting average response latency by around 300 ms.",
@@ -808,6 +812,7 @@ export const experiences = [
     icon: "/assets/company/zidio.png",
     iconBg: "#383E56",
     date: "Apr 2024 - June 2024",
+    tech: ["React", "Node.js", "Express", "MongoDB"],
     points: [
       "Built an AI resume generator with React, Node.js, MongoDB and the Gemini API, producing 50+ resumes a day, with Clerk handling authentication.",
       "Built a job portal on the MERN stack with recruiter and applicant authentication, job posting workflows and real-time application tracking.",

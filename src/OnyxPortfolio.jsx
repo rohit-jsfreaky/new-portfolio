@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import {
   basics,
-  aboutBullets,
   quote,
   allProjects,
   experienceList,
   skillGroups,
   packages,
   contributions,
-  achievements,
 } from "./data/onyxData";
 
 /**
@@ -91,6 +89,490 @@ function GapBand({ h = "h-7" }) {
   );
 }
 
+/** Icon-only tile that slides its label out on hover. */
+function TechTile({ tech }) {
+  return (
+    <span className="group inline-flex h-9 items-center rounded-lg border border-dashed border-[var(--line)] bg-[var(--chip)] px-[9px] transition-colors duration-200 hover:border-solid hover:bg-[var(--hover)]">
+      <Icon
+        icon={tech.icon}
+        className="size-[18px] shrink-0 text-[var(--fg)]"
+        style={tech.color ? { color: tech.color } : undefined}
+      />
+      <span className="max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-medium opacity-0 transition-all duration-300 ease-out group-hover:ml-2 group-hover:max-w-[9rem] group-hover:opacity-100">
+        {tech.name}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A canvas of square "pixels" in a brand colour. While `active`, they light up
+ * outward from `originRef` and twinkle; they fade out when it goes false. The
+ * loop only runs while something is changing, so idle cells cost nothing.
+ */
+function PixelGlow({ color, active, originRef }) {
+  const canvasRef = useRef(null);
+  const activeRef = useRef(active);
+  const kick = useRef(() => {});
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const SIZE = 6;
+    const STEP = 8;
+    let pixels = [];
+    let w = 0;
+    let h = 0;
+    let raf = 0;
+    let since = 0;
+    let lastTwinkle = 0;
+
+    const roll = (p) => {
+      p.target = p.falloff * (0.3 + Math.random() * 0.7) * 0.95;
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = color;
+      for (const p of pixels) {
+        if (p.alpha < 0.01) continue;
+        ctx.globalAlpha = p.alpha;
+        ctx.fillRect(p.x, p.y, SIZE, SIZE);
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const build = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      w = rect.width;
+      h = rect.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let cx = w / 2;
+      let cy = h / 2;
+      const o = originRef.current?.getBoundingClientRect();
+      if (o) {
+        cx = o.left + o.width / 2 - rect.left;
+        cy = o.top + o.height / 2 - rect.top;
+      }
+      const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
+
+      pixels = [];
+      for (let y = (h % STEP) / 2; y < h; y += STEP) {
+        for (let x = (w % STEP) / 2; x < w; x += STEP) {
+          const d = Math.hypot(x + SIZE / 2 - cx, y + SIZE / 2 - cy);
+          const p = {
+            x,
+            y,
+            falloff: Math.max(0, 1 - d / reach) ** 1.1,
+            alpha: 0,
+            target: 0,
+            delay: reduce ? 0 : d * 1.4 + Math.random() * 140,
+          };
+          roll(p);
+          pixels.push(p);
+        }
+      }
+      draw();
+    };
+
+    const tick = (t) => {
+      const on = activeRef.current;
+      if (on && !reduce && t - lastTwinkle > 110) {
+        lastTwinkle = t;
+        for (const p of pixels) if (Math.random() < 0.06) roll(p);
+      }
+      let moving = false;
+      for (const p of pixels) {
+        const goal = on && t - since >= p.delay ? p.target : 0;
+        const diff = goal - p.alpha;
+        if (Math.abs(diff) > 0.004) {
+          p.alpha += diff * (reduce ? 1 : on ? 0.2 : 0.1);
+          moving = true;
+        } else {
+          p.alpha = goal;
+        }
+      }
+      draw();
+      raf = moving || (on && !reduce) ? requestAnimationFrame(tick) : 0;
+    };
+
+    kick.current = () => {
+      since = performance.now();
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    build();
+    const ro = new ResizeObserver(build);
+    ro.observe(canvas);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [color, originRef]);
+
+  useEffect(() => {
+    activeRef.current = active;
+    kick.current();
+  }, [active]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    />
+  );
+}
+
+/** One open-source project: logo, count, and a pixel glow in its colour on hover. */
+function ContributionCell({ item, last }) {
+  const [hot, setHot] = useState(false);
+  const logoRef = useRef(null);
+  const on = () => setHot(true);
+  const off = () => setHot(false);
+
+  return (
+    <a
+      href={item.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onMouseEnter={on}
+      onMouseLeave={off}
+      onFocus={on}
+      onBlur={off}
+      aria-label={`${item.repo}: ${item.count} ${item.unit}, ${item.stars} stars on GitHub`}
+      className={cn(
+        "group relative isolate flex aspect-[4/5] flex-col items-center justify-between overflow-hidden px-2.5 py-4 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--soft)] sm:aspect-[5/4] sm:px-4 sm:py-5",
+        !last && "border-r border-[var(--line)]",
+      )}
+    >
+      <PixelGlow color={item.color} active={hot} originRef={logoRef} />
+
+      <span className="relative flex w-full items-center justify-between gap-2 font-mono text-[10.5px] text-[var(--soft)]">
+        <span className="truncate text-[var(--muted)] transition-colors duration-200 group-hover:text-[var(--fg)]">
+          {item.repo}
+        </span>
+        <span className="hidden shrink-0 items-center gap-1 sm:flex">
+          <Icon icon="lucide:star" className="size-3" />
+          {item.stars}
+        </span>
+      </span>
+
+      <span
+        ref={logoRef}
+        className="relative size-11 overflow-hidden rounded-xl ring-1 ring-white/10 transition-[transform,box-shadow] duration-500 ease-out group-hover:scale-110 sm:size-14 sm:rounded-[14px]"
+        style={{ boxShadow: hot ? `0 0 36px -6px ${item.color}` : "0 0 0 0 transparent" }}
+      >
+        <img src={item.logo} alt="" width={56} height={56} className="h-full w-full object-cover" />
+      </span>
+
+      <span className="relative flex flex-col items-center text-center">
+        <span style={serif} className="text-[30px] leading-none sm:text-[36px]">
+          {item.count}
+        </span>
+        <span className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
+          {item.unit}
+        </span>
+      </span>
+    </a>
+  );
+}
+
+/** Monochrome wins badge; hover or focus it to see which hackathons. */
+function WinsBadge({ badge }) {
+  return (
+    <span className="group relative inline-flex">
+      <button
+        type="button"
+        aria-describedby="wins-card"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-dashed border-[var(--line)] bg-[var(--chip)] py-1 pl-1 pr-2.5 text-[12px] font-medium text-[var(--fg)] transition-colors duration-200 hover:border-solid hover:border-[var(--soft)] focus-visible:border-solid focus-visible:border-[var(--soft)] focus-visible:outline-none"
+      >
+        <span className="grid size-5 place-items-center rounded bg-[var(--fg)] text-[var(--bg)]">
+          <Icon icon="lucide:trophy" className="size-3" />
+        </span>
+        <span style={serif} className="text-[16px] leading-none">
+          {badge.wins.length}×
+        </span>
+        {badge.label}
+      </button>
+      <span
+        role="tooltip"
+        id="wins-card"
+        className="pointer-events-none invisible absolute left-0 top-full z-30 mt-2 w-[min(17rem,calc(100vw-9rem))] translate-y-1 rounded-lg border border-[var(--line)] bg-[var(--card)] p-1.5 opacity-0 shadow-xl shadow-black/20 transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
+      >
+        {badge.wins.map((w, i) => (
+          <span
+            key={w.event}
+            className={cn("flex gap-3 px-2.5 py-2", i > 0 && "border-t border-dashed border-[var(--line)]")}
+          >
+            <span className="pt-px font-mono text-[10px] text-[var(--soft)]">0{i + 1}</span>
+            <span className="min-w-0">
+              <span className="block text-[12.5px] font-medium leading-snug">{w.event}</span>
+              <span className="block text-[11.5px] text-[var(--muted)]">Won with {w.project}</span>
+            </span>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** All-time npm downloads per package, fetched live; empty until it lands. */
+function useNpmDownloads(names) {
+  const [counts, setCounts] = useState({});
+  const key = names.join(",");
+
+  useEffect(() => {
+    let cancelled = false;
+    const today = new Date().toISOString().slice(0, 10);
+    Promise.all(
+      key.split(",").map((name) =>
+        fetch(`https://api.npmjs.org/downloads/point/2015-01-01:${today}/${name}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => [name, typeof d?.downloads === "number" ? d.downloads : null])
+          .catch(() => [name, null]),
+      ),
+    ).then((pairs) => {
+      if (!cancelled) setCounts(Object.fromEntries(pairs.filter(([, n]) => n !== null)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
+  return counts;
+}
+
+/** One npm package as a list row: icon, name, pitch, install command, links. */
+function PackageRow({ pkg, downloads, first }) {
+  const command = `npm i ${pkg.name}`;
+  const [copied, copy] = useCopy(command);
+
+  return (
+    <div
+      className={cn(
+        "group flex gap-4 px-6 py-4 transition-colors duration-200 hover:bg-[var(--hover)] sm:px-8",
+        !first && "border-t border-[var(--line)]",
+      )}
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-dashed border-[var(--line)] bg-[var(--chip)] text-[var(--muted)] transition-colors duration-200 group-hover:border-solid group-hover:text-[var(--fg)]">
+        <Icon icon={pkg.icon} className="size-4" />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 pt-1">
+            <h3 className="break-words font-mono text-[14px] font-semibold leading-tight">{pkg.name}</h3>
+            {downloads != null && (
+              <span className="flex items-center gap-1 font-mono text-[10.5px] text-[var(--soft)]">
+                <Icon icon="lucide:arrow-down-to-line" className="size-3 self-center" />
+                {downloads.toLocaleString("en-US")}
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {[
+              { href: pkg.npmLink, icon: "simple-icons:npm", label: `${pkg.name} on npm` },
+              { href: pkg.githubLink, icon: "mdi:github", label: `${pkg.name} source on GitHub` },
+            ].map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={l.label}
+                className="grid size-7 place-items-center rounded-md text-[var(--soft)] transition-colors hover:bg-[var(--chip)] hover:text-[var(--fg)]"
+              >
+                <Icon icon={l.icon} className="size-3.5" />
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--muted)]">{pkg.short}</p>
+
+        <div className="mt-2.5 inline-flex max-w-full items-center rounded-md border border-[var(--line)] bg-[var(--chip)] py-0.5 pl-2.5 pr-0.5 font-mono text-[12px]">
+          <span className="select-none text-[var(--soft)]">$</span>
+          <span className="ml-2 min-w-0 truncate text-[var(--fg)]">{command}</span>
+          <button
+            type="button"
+            onClick={copy}
+            aria-label={copied ? "Install command copied" : `Copy install command for ${pkg.name}`}
+            className="ml-2 grid size-6 shrink-0 place-items-center rounded text-[var(--muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--fg)]"
+          >
+            <Icon
+              icon={copied ? "lucide:check" : "lucide:copy"}
+              className={cn("size-3.5", copied && "text-emerald-500")}
+            />
+          </button>
+          <span aria-live="polite" className="sr-only">
+            {copied ? "Install command copied" : ""}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Copies `text`; `copied` stays true for a moment so the icon can flip to a check. */
+function useCopy(text, onFail) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(t);
+  }, [copied]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      onFail?.();
+    }
+  };
+
+  return [copied, copy];
+}
+
+/** Email chip with a copy button that flips to a check for a moment. */
+function CopyEmail({ email }) {
+  const [copied, copy] = useCopy(email, () => {
+    window.location.href = `mailto:${email}`;
+  });
+
+  return (
+    <div className="mt-2.5 inline-flex max-w-full items-center rounded-md border border-[var(--line)] bg-[var(--chip)] py-0.5 pl-2.5 pr-0.5">
+      <Icon icon="lucide:mail" className="size-3.5 shrink-0 text-[var(--soft)]" />
+      <a
+        href={`mailto:${email}`}
+        className="ml-2 min-w-0 truncate font-mono text-[12px] text-[var(--muted)] transition-colors hover:text-[var(--fg)]"
+      >
+        {email}
+      </a>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? "Email copied" : "Copy email"}
+        className="ml-1.5 grid size-6 shrink-0 place-items-center rounded text-[var(--muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--fg)]"
+      >
+        <Icon
+          icon={copied ? "lucide:check" : "lucide:copy"}
+          className={cn("size-3.5", copied && "text-emerald-500")}
+        />
+      </button>
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Email copied" : ""}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * One job. The current role is always open; older ones collapse to a single
+ * clickable row and expand with a grid-rows height transition.
+ */
+function ExperienceItem({ item, collapsible }) {
+  const [open, setOpen] = useState(!collapsible);
+  const expanded = !collapsible || open;
+
+  const heading = (
+    <>
+      <div className="min-w-0">
+        <h3 className="text-[15px] font-semibold">
+          {item.role} <span className="text-[var(--soft)]">·</span>{" "}
+          <span className="text-[var(--muted)]">{item.company}</span>
+        </h3>
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <span className="font-mono text-[11px] text-[var(--soft)]">{item.date}</span>
+        {collapsible && (
+          <span
+            className={cn(
+              "grid size-6 place-items-center rounded-full border border-[var(--line)] text-[var(--muted)] transition-all duration-300 group-hover:border-[var(--soft)] group-hover:text-[var(--fg)]",
+              open && "rotate-180 bg-[var(--chip)] text-[var(--fg)]",
+            )}
+          >
+            <Icon icon="lucide:chevron-down" className="size-3.5" />
+          </span>
+        )}
+      </div>
+    </>
+  );
+
+  const body = (
+    <div className="px-6 pb-6 sm:px-8">
+      {item.tech.length > 0 && (
+        <>
+          <p className="text-[12px] font-semibold">Technologies &amp; Tools</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {item.tech.map((t) => (
+              <TechTile key={t.name} tech={t} />
+            ))}
+          </div>
+        </>
+      )}
+      <ul className="mt-4 space-y-2">
+        {item.highlights.map((h, j) => (
+          <li key={j} className="flex gap-3 text-[13.5px] leading-relaxed text-[var(--muted)]">
+            <span className="mt-[8px] size-1 shrink-0 rounded-full bg-[var(--soft)]" />
+            {h}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  const headerClass =
+    "flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 text-left sm:px-8";
+
+  if (!collapsible) {
+    return (
+      <div>
+        <div className={cn(headerClass, "pt-6 pb-4")}>{heading}</div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "border-t border-[var(--line)] transition-colors duration-300",
+        expanded && "bg-[var(--hover)]",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className={cn(
+          headerClass,
+          "group cursor-pointer py-4 transition-colors duration-200",
+          !open && "hover:bg-[var(--hover)]",
+        )}
+      >
+        {heading}
+      </button>
+      <div
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+        )}
+        inert={!open}
+      >
+        <div className="overflow-hidden">{body}</div>
+      </div>
+    </div>
+  );
+}
+
 /* --------------------------------- heatmap --------------------------------- */
 
 const HEAT_OPACITY = [0.07, 0.25, 0.45, 0.7, 1];
@@ -146,6 +628,9 @@ const OnyxPortfolio = () => {
   const [dark, setDark] = useState(true);
   const heatmap = useGithubHeatmap(basics.githubUser);
   const socials = basics.socials;
+  const currentJob = experienceList[0];
+  const npmDownloads = useNpmDownloads(packages.map((p) => p.name));
+  const npmTotal = Object.values(npmDownloads).reduce((a, b) => a + b, 0);
 
   const monthLabels = useMemo(() => {
     const now = new Date();
@@ -197,22 +682,15 @@ const OnyxPortfolio = () => {
 
       {/* ------------------------------ banner ------------------------------ */}
       <Shell className="px-2 pt-2 sm:px-3 sm:pt-3">
-        <div
-          className="relative h-36 overflow-hidden sm:h-44"
-          style={{
-            background:
-              "linear-gradient(160deg,#0c1f1d 0%,#123832 34%,#1d5c46 58%,#2e8560 78%,#7fc9a4 100%)",
-          }}
-        >
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(38% 60% at 18% 8%, rgba(210,245,225,0.35), transparent 70%), radial-gradient(30% 55% at 82% 0%, rgba(190,235,255,0.28), transparent 70%), radial-gradient(55% 40% at 50% 108%, rgba(4,18,14,0.75), transparent 75%)",
-            }}
+        <div className="relative h-36 overflow-hidden bg-[#0c1f1d] sm:h-44">
+          <img
+            src="/images/banner.webp"
+            alt=""
+            width={1600}
+            height={533}
+            className="h-full w-full object-cover object-[50%_45%]"
           />
-          <div className="absolute inset-0 opacity-30 [background-image:repeating-linear-gradient(0deg,rgba(255,255,255,0.05)_0,rgba(255,255,255,0.05)_1px,transparent_1px,transparent_5px)]" />
-          <div className="absolute inset-0 [background-image:repeating-linear-gradient(90deg,rgba(0,0,0,0.12)_0,rgba(0,0,0,0.12)_1px,transparent_1px,transparent_28px)] opacity-40" />
+          <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10" />
         </div>
       </Shell>
 
@@ -222,56 +700,43 @@ const OnyxPortfolio = () => {
           <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--chip)]">
             <img src={basics.avatar} alt={basics.name} className="h-full w-full object-cover" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <h1 style={serif} className="text-[28px] leading-tight tracking-wide">
                 {basics.name}
               </h1>
-              {basics.badge && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-500">
-                  <Icon icon="lucide:trophy" className="size-3" />
-                  {basics.badge}
-                </span>
-              )}
+              {basics.badge && <WinsBadge badge={basics.badge} />}
             </div>
-            <p className="mt-0.5 font-mono text-[13px] text-[var(--muted)]">{basics.headline}</p>
-            <p className="mt-1 flex items-center gap-1 font-mono text-[11px] text-[var(--soft)]">
-              <Icon icon="lucide:map-pin" className="size-3" /> {basics.location}
+            <p className="mt-1 text-[14px] text-[var(--muted)]">
+              {currentJob.role} <span className="text-[var(--soft)]">at</span>{" "}
+              <span className="font-medium text-[var(--fg)]">{currentJob.company}</span>
             </p>
+            <CopyEmail email={basics.email} />
           </div>
         </div>
       </Shell>
 
-      {/* ------------------------------- about ------------------------------ */}
-      <SectionHeader title="About" />
-      <Shell className="px-6 py-7 sm:px-8">
-        <ul className="space-y-3.5">
-          {aboutBullets.map((line, i) => (
-            <li key={i} className="flex gap-3 text-[14.5px] leading-relaxed text-[var(--muted)]">
-              <span className="mt-[9px] size-1 shrink-0 rounded-full bg-[var(--soft)]" />
-              {line}
-            </li>
-          ))}
-        </ul>
+      {/* ----------------------------- experience --------------------------- */}
+      <SectionHeader title="Experience" />
+      <Shell>
+        {experienceList.map((e, i) => (
+          <ExperienceItem key={e.company + i} item={e} collapsible={i > 0} />
+        ))}
       </Shell>
 
-      {/* ----------------------------- highlights --------------------------- */}
-      <SectionHeader title="Highlights" />
-      <Shell className="overflow-hidden px-6 py-6 sm:px-8">
-        <div className="onyx-scroll flex gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-2">
-          {achievements.map((a, i) => (
-            <div
-              key={a.title}
-              className={cn(
-                "w-64 shrink-0 rounded-xl border border-[var(--line)] bg-[var(--card)] p-4 transition-transform duration-300 hover:rotate-0 sm:w-auto",
-                i % 2 === 0 ? "rotate-[1.2deg]" : "-rotate-[1.2deg]",
-              )}
-            >
-              <p className="text-[13px] font-semibold">{a.title}</p>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--muted)]">
-                {a.description}
-              </p>
-            </div>
+      {/* ------------------------ open source contributions ------------------ */}
+      <SectionHeader
+        title="Open Source"
+        aside={
+          <span className="hidden font-mono text-[10px] tracking-wider text-[var(--soft)] sm:inline">
+            ( other people&apos;s repos )
+          </span>
+        }
+      />
+      <Shell>
+        <div className="grid grid-cols-3">
+          {contributions.map((c, i) => (
+            <ContributionCell key={c.repo} item={c} last={i === contributions.length - 1} />
           ))}
         </div>
       </Shell>
@@ -331,36 +796,6 @@ const OnyxPortfolio = () => {
         </Shell>
       </div>
 
-      {/* ----------------------------- experience --------------------------- */}
-      <SectionHeader title="Experience" />
-      <Shell>
-        {experienceList.map((e, i) => (
-          <div
-            key={e.company + i}
-            className={cn(
-              "px-6 py-6 transition-colors duration-200 hover:bg-[var(--hover)] sm:px-8",
-              i > 0 && "border-t border-[var(--line)]",
-            )}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="text-[15px] font-semibold">
-                {e.role} <span className="text-[var(--soft)]">·</span>{" "}
-                <span className="text-[var(--muted)]">{e.company}</span>
-              </h3>
-              <span className="font-mono text-[11px] text-[var(--soft)]">{e.date}</span>
-            </div>
-            <ul className="mt-3 space-y-2">
-              {e.highlights.map((h, j) => (
-                <li key={j} className="flex gap-3 text-[13.5px] leading-relaxed text-[var(--muted)]">
-                  <span className="mt-[8px] size-1 shrink-0 rounded-full bg-[var(--soft)]" />
-                  {h}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </Shell>
-
       {/* ----------------------------- tech stack --------------------------- */}
       <TechStack groups={skillGroups} />
 
@@ -414,99 +849,21 @@ const OnyxPortfolio = () => {
         </div>
       </Shell>
 
-      {/* ------------------------ open source contributions ------------------ */}
-      <SectionHeader
-        title="Open Source"
-        aside={
-          <span className="hidden font-mono text-[10px] tracking-wider text-[var(--soft)] sm:inline">
-            ( other people&apos;s repos )
-          </span>
-        }
-      />
-      <Shell>
-        {contributions.map((c, i) => (
-          <a
-            key={c.repo}
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              "group flex items-start gap-4 px-6 py-5 transition-colors duration-200 hover:bg-[var(--hover)] sm:px-8",
-              i > 0 && "border-t border-[var(--line)]",
-            )}
-          >
-            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-[var(--line)] bg-[var(--chip)] text-[var(--muted)] transition-colors group-hover:text-[var(--fg)]">
-              <Icon icon="mdi:github" className="size-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="text-[15px] font-semibold">{c.repo}</span>
-                <span className="flex items-center gap-1 font-mono text-[11px] text-[var(--soft)]">
-                  <Icon icon="lucide:star" className="size-3" />
-                  {c.stars}
-                </span>
-              </span>
-              <span className="mt-1.5 block text-[13px] leading-relaxed text-[var(--muted)]">
-                {c.summary}
-              </span>
-            </span>
-            <Icon
-              icon="lucide:arrow-up-right"
-              className="mt-1 size-3.5 shrink-0 text-[var(--soft)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--fg)]"
-            />
-          </a>
-        ))}
-      </Shell>
-
       {/* ------------------------------ npm packages ------------------------- */}
       <SectionHeader
         title="npm Packages"
         aside={
           <span className="hidden font-mono text-[10px] tracking-wider text-[var(--soft)] sm:inline">
-            ( published on npm )
+            {npmTotal > 0
+              ? `( ${npmTotal.toLocaleString("en-US")} downloads on npm )`
+              : "( published on npm )"}
           </span>
         }
       />
-      <Shell className="overflow-hidden px-6 py-6 sm:px-8">
-        <div className="onyx-scroll flex gap-4 overflow-x-auto pb-3">
-          {packages.map((pkg, i) => (
-            <div
-              key={pkg.id}
-              className={cn(
-                "w-64 shrink-0 rounded-xl border border-[var(--line)] bg-[var(--card)] p-4 transition-transform duration-300 hover:rotate-0",
-                i % 2 === 0 ? "rotate-[1.2deg]" : "-rotate-[1.2deg]",
-              )}
-            >
-              <p className="text-[13px] font-semibold">
-                {pkg.emoji} {pkg.name}
-              </p>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--muted)]">{pkg.solution}</p>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="font-mono text-[10px] text-[var(--soft)]">{pkg?.downloads}</span>
-                <span className="flex items-center gap-2 text-[var(--soft)]">
-                  <a
-                    href={pkg.npmLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${pkg.name} on npm`}
-                    className="transition-colors hover:text-[var(--fg)]"
-                  >
-                    <Icon icon="simple-icons:npm" className="size-4" />
-                  </a>
-                  <a
-                    href={pkg.githubLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${pkg.name} repository`}
-                    className="transition-colors hover:text-[var(--fg)]"
-                  >
-                    <Icon icon="mdi:github" className="size-4" />
-                  </a>
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
+      <Shell>
+        {packages.map((pkg, i) => (
+          <PackageRow key={pkg.id} pkg={pkg} downloads={npmDownloads[pkg.name]} first={i === 0} />
+        ))}
       </Shell>
 
       {/* --------------------------- scrolled too far ----------------------- */}

@@ -12,7 +12,15 @@ export const basics = {
   headline: "Full-Stack Engineer · Django / FastAPI / React / Next.js",
   // Shown as a badge under the name. Three wins out of four entered, all
   // between July and September 2026.
-  badge: "3x Hackathon Winner",
+  // The count on the badge is wins.length; hovering it lists these.
+  badge: {
+    label: "Hackathon Winner",
+    wins: [
+      { event: "Sibyl Labs Hackathon", project: "Cairn" },
+      { event: "Build with Elements · Unlayer (YC W22)", project: "Shipped" },
+      { event: "Syndicate by Maximor", project: "Tieout" },
+    ],
+  },
   location: "India",
   email: "rohitkashyapmrt@gmail.com",
   avatar: "/images/profile.png",
@@ -70,10 +78,33 @@ const lead = cards.findIndex((p) => p.name === "Cairn");
 export const allProjects =
   lead > 0 ? [cards[lead], ...cards.filter((_, i) => i !== lead)] : cards;
 
+// Iconify ids for the per-company tech row. Logos whose brand colour is
+// near-black (Express, AWS) use the monochrome simple-icons version so they
+// stay visible in dark mode; `color` tints a monochrome icon instead.
+const TECH_ICONS = {
+  React: { icon: "logos:react" },
+  "React Native": { icon: "logos:react" },
+  "Next.js": { icon: "logos:nextjs-icon" },
+  TypeScript: { icon: "logos:typescript-icon" },
+  "Tailwind CSS": { icon: "logos:tailwindcss-icon" },
+  "Node.js": { icon: "logos:nodejs-icon" },
+  Express: { icon: "simple-icons:express" },
+  MongoDB: { icon: "logos:mongodb-icon" },
+  Django: { icon: "simple-icons:django", color: "#44b78b" },
+  FastAPI: { icon: "logos:fastapi-icon" },
+  PostgreSQL: { icon: "logos:postgresql" },
+  AWS: { icon: "simple-icons:amazonwebservices" },
+  "CI/CD": { icon: "logos:github-actions" },
+  DevOps: { icon: "lucide:infinity" },
+  "AI Agents": { icon: "lucide:bot" },
+  Postman: { icon: "logos:postman-icon" },
+};
+
 export const experienceList = experiences.map((e) => ({
   role: e.title,
   company: e.company_name,
   date: e.date,
+  tech: (e.tech ?? []).map((name) => ({ name, ...(TECH_ICONS[name] ?? { icon: "lucide:code" }) })),
   highlights: e.points,
 }));
 
@@ -109,20 +140,56 @@ export const skillGroups = [
   },
 ];
 
-export const packages = npmPackages;
+// One-line versions of each package's pitch for the list rows, plus an icon
+// (the emoji in constants read as clip-art against the monochrome page).
+const PACKAGE_EXTRAS = {
+  "error-less": {
+    icon: "lucide:bug",
+    short: "Readable Node.js stack traces: syntax-highlighted code frames and fix hints, right in the terminal.",
+  },
+  "cron-safe": {
+    icon: "lucide:alarm-clock-check",
+    short: "A drop-in node-cron wrapper with retries, overlap locks and SQLite-backed job history.",
+  },
+  "node-network-tab": {
+    icon: "lucide:network",
+    short: "A terminal UI that shows your Node app's outgoing HTTP requests live: headers, payloads, timings.",
+  },
+  "express-rate-limit-redis-slim": {
+    icon: "lucide:gauge",
+    short: "A lean Express rate limiter built on atomic Redis Lua scripts.",
+  },
+  "zod-to-mock-data": {
+    icon: "lucide:flask-conical",
+    short: "Generates realistic mock data straight from your Zod schemas.",
+  },
+};
+
+export const packages = npmPackages.map((p) => ({
+  ...p,
+  icon: "lucide:package",
+  short: p.solution,
+  ...PACKAGE_EXTRAS[p.name],
+}));
 
 /**
  * Contributions to other people's repositories. Star counts and the merged
- * state of every PR were checked against the GitHub API on 2026-09-28.
+ * state of every PR were checked against the GitHub API on 2026-09-28;
+ * the Graphify commit count (29 on main) was re-checked on 2026-10-12.
  * Graphify says "commits shipped", never "merged PRs" — that project's
  * maintainers cherry-pick and close the PR, so the merged count really is 0
  * while the commits are genuinely on main.
+ * `color` is sampled from each project's logo and drives the hover glow.
  */
 export const contributions = [
   {
     repo: "OpenClaw",
     stars: "391k",
     url: "https://github.com/openclaw/openclaw",
+    logo: "/images/oss/openclaw.webp",
+    color: "#f70515",
+    count: 1,
+    unit: "PR merged",
     summary:
       "1 PR merged to main in an open-source personal AI assistant — fixed default vaults being dropped during memory-wiki configure.",
   },
@@ -130,13 +197,21 @@ export const contributions = [
     repo: "Graphify",
     stars: "122k",
     url: "https://github.com/Graphify-Labs/graphify",
+    logo: "/images/oss/graphify.webp",
+    color: "#408a57",
+    count: 29,
+    unit: "commits shipped",
     summary:
-      "5 commits shipped to main in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
+      "29 commits shipped to main in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
   },
   {
     repo: "Reflex",
     stars: "28.9k",
     url: "https://github.com/reflex-dev/reflex",
+    logo: "/images/oss/reflex.webp",
+    color: "#6b53cc",
+    count: 1,
+    unit: "PR merged",
     summary:
       "1 PR merged to main in a Python web framework — fixed the dashboard tutorial's dialog closing before required-field validation could run.",
   },
@@ -169,6 +244,6 @@ export const achievements = [
   {
     title: "🔀 Contributor at Graphify (YC S26)",
     description:
-      "5 commits shipped to main in Graphify, a code knowledge-graph engine built by a YC S26 company.",
+      "29 commits shipped to main in Graphify, a code knowledge-graph engine built by a YC S26 company.",
   },
 ];
