@@ -183,6 +183,17 @@ export const packages = npmPackages.map((p) => ({
  */
 export const contributions = [
   {
+    repo: "Graphify",
+    stars: "127k",
+    url: "https://github.com/Graphify-Labs/graphify",
+    logo: "/images/oss/graphify.webp",
+    color: "#408a57",
+    count: 44,
+    unit: "commits shipped",
+    summary:
+      "44 commits shipped in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
+  },
+  {
     repo: "OpenClaw",
     stars: "391k",
     url: "https://github.com/openclaw/openclaw",
@@ -192,17 +203,6 @@ export const contributions = [
     unit: "PR merged",
     summary:
       "1 PR merged to main in an open-source personal AI assistant — fixed default vaults being dropped during memory-wiki configure.",
-  },
-  {
-    repo: "Graphify",
-    stars: "122k",
-    url: "https://github.com/Graphify-Labs/graphify",
-    logo: "/images/oss/graphify.webp",
-    color: "#408a57",
-    count: 29,
-    unit: "commits shipped",
-    summary:
-      "29 commits shipped to main in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
   },
   {
     repo: "Reflex",
@@ -244,6 +244,6 @@ export const achievements = [
   {
     title: "🔀 Contributor at Graphify (YC S26)",
     description:
-      "29 commits shipped to main in Graphify, a code knowledge-graph engine built by a YC S26 company.",
+      "44 commits shipped in Graphify, a code knowledge-graph engine built by a YC S26 company.",
   },
 ];
