@@ -1,7 +1,5 @@
 // All real data for the Onyx portfolio, adapted from src/constants
 import {
-  projects as personalProjects,
-  companyProjects,
   npmPackages,
   experiences,
 } from "../constants";
@@ -16,7 +14,7 @@ export const basics = {
   badge: {
     label: "Hackathon Winner",
     wins: [
-      { event: "Sibyl Labs Hackathon", project: "Cairn" },
+      { event: "Sibyl Labs Hackathon", project: "Dejo (then Cairn)" },
       { event: "Build with Elements · Unlayer (YC W22)", project: "Shipped" },
       { event: "Syndicate by Maximor", project: "Tieout" },
     ],
@@ -42,41 +40,88 @@ export const aboutBullets = [
   "Full-stack engineer at Techorigins, building and scaling production SaaS — a football transfer marketplace, an AI bookkeeping app, an AI product-photography studio, an agency task platform, and an email-verification API.",
   "Backend-heavy: took a 5-minute endpoint to under 1 second with indexing and layered Redis caching, and deduplicated roughly a million records across four data providers with pg_trgm.",
   "I ship AI features the honest way — LLM pipelines with multi-model fallback chains, prompt engineering measured on labeled test sets, and MCP servers so AI agents can use my APIs as tools.",
-  "Built Cairn, an MCP server that gives an AI agent memory of websites. Published on PyPI, and measured over 90 benchmarked sessions at 52% fewer tool calls and 47% fewer tokens than Playwright MCP.",
+  "Built Dejo (formerly Cairn), an MCP server that gives an AI agent memory of websites. On 19 real-site tasks: 19/19 right answers vs 17/19 for Playwright MCP, and 78% fewer tokens on every repeat run.",
   "Author of 5 npm developer tools (error-less, cron-safe and friends), and a contributor to OpenClaw, Graphify and Reflex.",
+];
+
+// Draft, written plainly; Rohit should rewrite it in his own words. **text** = bold.
+export const about = [
+  "Namaste, I'm Rohit.",
+  "I build software **end to end**: the database, the API, the screen, and lately the **AI agent** on top of it.",
+  "I like the **hard, low-level parts**. I wrote my own PDF engine in **Rust** instead of pulling in a library, just to see if it could be faster. It is.",
+  "At work I take products **from an empty repo to real customers**. One of them now serves **500+ customers** and grows every month.",
+  "Give me a problem and I'll stay on it **until it's solved**.",
 ];
 
 export const quote =
   "I help growing brands and startups gain an unfair advantage through premium, results-driven web apps.";
 
-const companyCards = companyProjects.map((p) => ({
-  name: p.name,
-  tag: `Built at ${p.company}`,
-  description: p.description,
-  live_url: p.liveLink,
-  repo_url: null,
-  image: p.image,
-  tech: p.techStack.slice(0, 5),
-  featured: p.name === "TransferPitch",
-}));
-
-const personalCards = personalProjects.map((p) => ({
-  name: p.name,
-  tag: "Personal project",
-  description: p.description,
-  live_url: p.liveLink,
-  repo_url: p.githubLink,
-  image: p.image,
-  tech: p.frameworks.slice(0, 5).map((f) => f.name),
-  featured: p.name === "Cairn",
-}));
-
-// Cairn leads the grid; the rest keep their existing order.
-const cards = [...companyCards, ...personalCards];
-const lead = cards.findIndex((p) => p.name === "Cairn");
-
-export const allProjects =
-  lead > 0 ? [cards[lead], ...cards.filter((_, i) => i !== lead)] : cards;
+// Top projects only (2026-11-06). Numbers match the resume (shared/resume/build_resume.py);
+// screenshots taken from the live sites the same day. Company products are under Experience.
+export const allProjects = [
+  {
+    name: "Dejo",
+    tag: "Open source · AI agents",
+    description:
+      "A browser your AI agent remembers. It learns a website once, then replays it in one tool call with zero model calls. 19/19 right answers on real sites vs 17/19 for Playwright MCP, and 78% fewer tokens on every repeat run.",
+    live_url: "https://dejo.run",
+    repo_url: "https://github.com/dejohq/dejo-mcp",
+    image: "/assets/projects/dejo.webp",
+    tech: ["Python", "MCP", "Playwright", "PyPI"],
+    featured: true,
+  },
+  {
+    name: "MachPDF",
+    tag: "Rust + WebAssembly",
+    description:
+      "Every PDF tool, running fully in your browser on a ~52k-line Rust engine I wrote with zero third-party crates. Faster than a leading online PDF suite on 50 of 55 benchmark jobs: median 7.9x, up to 170x, with half the memory.",
+    live_url: "https://machpdf.rohitbuilds.tech",
+    repo_url: null,
+    image: "/assets/projects/machpdf.webp",
+    tech: ["Rust", "WebAssembly", "React", "OCR"],
+    featured: true,
+  },
+  {
+    name: "Tieout",
+    tag: "Hackathon winner · Syndicate by Maximor",
+    description:
+      "An agent that only works the invoices that broke. It investigates each exception, asks a human once, and learns the policy from that one decision. Built in about 3 hours.",
+    live_url: "https://tieout-zeta.vercel.app",
+    repo_url: "https://github.com/rohit-jsfreaky/tieout",
+    image: "/assets/projects/tieout.webp",
+    tech: ["Python", "TypeScript", "AI agents"],
+  },
+  {
+    name: "Shipped",
+    tag: "Hackathon winner · Unlayer (YC W22)",
+    description:
+      "Point it at any public GitHub repo and it turns the latest release into a release email, a changelog page and a PDF digest, live in the browser.",
+    live_url: "https://shipped-green.vercel.app",
+    repo_url: "https://github.com/rohit-jsfreaky/shipped",
+    image: "/assets/projects/shipped.webp",
+    tech: ["TypeScript", "React", "Unlayer"],
+  },
+  {
+    name: "Ichor",
+    tag: "Developer tools",
+    description:
+      "Watches your coding agent while it works and stops it the moment it goes past the job you gave it. You asked for three files; it changed twenty.",
+    live_url: "https://ichor-chi.vercel.app",
+    repo_url: "https://github.com/rohit-jsfreaky/Ichor",
+    image: "/assets/projects/ichor.webp",
+    tech: ["TypeScript", "Claude Code", "Codex"],
+  },
+  {
+    name: "MotherTongue",
+    tag: "AI video",
+    description:
+      "Upload one video ad and get a different, ready-to-run version for each audience: its own words, voice and on-screen text, while the price and brand facts stay locked.",
+    live_url: "https://mothertongue-flame.vercel.app",
+    repo_url: "https://github.com/rohit-jsfreaky/MotherTongue",
+    image: "/assets/projects/mothertongue.webp",
+    tech: ["TypeScript", "Python", "LLMs"],
+  },
+];
 
 // Iconify ids for the per-company tech row. Logos whose brand colour is
 // near-black (Express, AWS) use the monochrome simple-icons version so they
@@ -175,7 +220,7 @@ export const packages = npmPackages.map((p) => ({
 /**
  * Contributions to other people's repositories. Star counts and the merged
  * state of every PR were checked against the GitHub API on 2026-09-28;
- * the Graphify commit count (29 on main) was re-checked on 2026-10-12.
+ * the Graphify commit count (54 on branch v8) was re-checked on 2026-11-06.
  * Graphify says "commits shipped", never "merged PRs" — that project's
  * maintainers cherry-pick and close the PR, so the merged count really is 0
  * while the commits are genuinely on main.
@@ -184,18 +229,18 @@ export const packages = npmPackages.map((p) => ({
 export const contributions = [
   {
     repo: "Graphify",
-    stars: "127k",
+    stars: "143k",
     url: "https://github.com/Graphify-Labs/graphify",
     logo: "/images/oss/graphify.webp",
     color: "#408a57",
-    count: 44,
+    count: 54,
     unit: "commits shipped",
     summary:
-      "44 commits shipped in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
+      "54 commits shipped in a Python/tree-sitter code knowledge-graph engine used by Claude Code, Cursor and Codex. Built by a YC S26 company.",
   },
   {
     repo: "OpenClaw",
-    stars: "391k",
+    stars: "394k",
     url: "https://github.com/openclaw/openclaw",
     logo: "/images/oss/openclaw.webp",
     color: "#f70515",
@@ -206,7 +251,7 @@ export const contributions = [
   },
   {
     repo: "Reflex",
-    stars: "28.9k",
+    stars: "29k",
     url: "https://github.com/reflex-dev/reflex",
     logo: "/images/oss/reflex.webp",
     color: "#6b53cc",
@@ -223,14 +268,14 @@ export const contributions = [
  */
 export const achievements = [
   {
-    title: "🏆 3 hackathon wins from 4 entered",
+    title: "🏆 3x hackathon winner",
     description:
-      "Four hackathons in two months, won three of them.",
+      "Three wins across Sibyl Labs, Unlayer (YC W22) and Syndicate by Maximor.",
   },
   {
     title: "🏆 Winner — Sibyl Labs Hackathon",
     description:
-      "Built Cairn, a browser-memory MCP server that lets an AI agent learn a site once and replay it with zero model calls.",
+      "Built Dejo (then called Cairn), a browser-memory MCP server that lets an AI agent learn a site once and replay it with zero model calls.",
   },
   {
     title: "🏆 Winner — Build with Elements, Unlayer (YC W22)",
@@ -244,6 +289,6 @@ export const achievements = [
   {
     title: "🔀 Contributor at Graphify (YC S26)",
     description:
-      "44 commits shipped in Graphify, a code knowledge-graph engine built by a YC S26 company.",
+      "54 commits shipped in Graphify, a code knowledge-graph engine built by a YC S26 company.",
   },
 ];

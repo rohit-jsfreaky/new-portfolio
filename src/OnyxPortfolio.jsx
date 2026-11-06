@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import {
   basics,
+  about,
   quote,
   allProjects,
   experienceList,
@@ -43,15 +44,31 @@ const THEMES = {
   },
 };
 
-/* gradient palette cycled across project thumbs */
-const THUMB_GRADIENTS = [
-  ["#7dd3fc", "#2563eb"],
-  ["#fda4af", "#e11d48"],
-  ["#fdba74", "#ea580c"],
-  ["#86efac", "#16a34a"],
-  ["#c4b5fd", "#7c3aed"],
-  ["#5eead4", "#0d9488"],
+/* Each #tag lights up in its own colour on hover (idea from heyalok.com); the cards stay calm until then. */
+const TAG_HOVER = [
+  "hover:text-sky-500 hover:bg-sky-500/10",
+  "hover:text-emerald-500 hover:bg-emerald-500/10",
+  "hover:text-indigo-400 hover:bg-indigo-400/10",
+  "hover:text-amber-500 hover:bg-amber-500/10",
+  "hover:text-teal-500 hover:bg-teal-500/10",
 ];
+
+/** Four small "+" marks on the corners of a framed block. */
+function CornerMarks() {
+  const plus = (
+    <svg viewBox="0 0 9 9" className="size-[9px] text-[var(--soft)]" aria-hidden="true">
+      <path d="M4.5 0v9M0 4.5h9" stroke="currentColor" strokeWidth="1" />
+    </svg>
+  );
+  return (
+    <>
+      <span className="pointer-events-none absolute -left-[4.5px] -top-[4.5px]">{plus}</span>
+      <span className="pointer-events-none absolute -right-[4.5px] -top-[4.5px]">{plus}</span>
+      <span className="pointer-events-none absolute -bottom-[4.5px] -left-[4.5px]">{plus}</span>
+      <span className="pointer-events-none absolute -bottom-[4.5px] -right-[4.5px]">{plus}</span>
+    </>
+  );
+}
 
 const STRIPES =
   "[background-image:repeating-linear-gradient(315deg,var(--stripe)_0,var(--stripe)_1px,transparent_1px,transparent_7px)]";
@@ -448,7 +465,7 @@ function CopyEmail({ email }) {
   });
 
   return (
-    <div className="mt-2.5 inline-flex max-w-full items-center rounded-md border border-[var(--line)] bg-[var(--chip)] py-0.5 pl-2.5 pr-0.5">
+    <div className="inline-flex h-7 max-w-full items-center rounded-md border border-[var(--line)] bg-[var(--chip)] pl-2.5 pr-0.5">
       <Icon icon="lucide:mail" className="size-3.5 shrink-0 text-[var(--soft)]" />
       <a
         href={`mailto:${email}`}
@@ -626,6 +643,16 @@ function useGithubHeatmap(user) {
 
 const OnyxPortfolio = () => {
   const [dark, setDark] = useState(true);
+  // "d" switches the theme, like heyalok.com; ignored while typing in a field.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "d" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^(input|textarea|select)$/i.test(e.target.tagName) || e.target.isContentEditable) return;
+      setDark((v) => !v);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const heatmap = useGithubHeatmap(basics.githubUser);
   const socials = basics.socials;
   const currentJob = experienceList[0];
@@ -660,6 +687,7 @@ const OnyxPortfolio = () => {
           <nav className="flex items-center gap-5 text-[13px] text-[var(--muted)]">
             {[
               ["Home", "#top"],
+              ["About", "#about"],
               ["Projects", "#projects"],
               ["Contact", "#contact"],
             ].map(([label, href]) => (
@@ -672,6 +700,7 @@ const OnyxPortfolio = () => {
               type="button"
               onClick={() => setDark((d) => !d)}
               aria-label="Toggle theme"
+              title="Switch theme (or press d)"
               className="grid size-7 place-items-center rounded-full border border-[var(--line)] text-[var(--muted)] transition-all duration-300 hover:rotate-45 hover:text-[var(--fg)]"
             >
               <Icon icon={dark ? "lucide:sun" : "lucide:moon"} className="size-3.5" />
@@ -695,12 +724,13 @@ const OnyxPortfolio = () => {
       </Shell>
 
       {/* ----------------------------- identity ----------------------------- */}
-      <Shell className="px-6 py-6 sm:px-8">
-        <div className="flex items-center gap-5">
-          <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--chip)]">
+      <Shell className="px-6 pb-6 sm:px-8">
+        <div className="flex items-start gap-5">
+          {/* photo overlaps the bottom of the banner */}
+          <div className="relative z-10 -mt-12 grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-[var(--bg)] bg-[var(--chip)] shadow-lg">
             <img src={basics.avatar} alt={basics.name} className="h-full w-full object-cover" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pt-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <h1 style={serif} className="text-[28px] leading-tight tracking-wide">
                 {basics.name}
@@ -711,7 +741,58 @@ const OnyxPortfolio = () => {
               {currentJob.role} <span className="text-[var(--soft)]">at</span>{" "}
               <span className="font-medium text-[var(--fg)]">{currentJob.company}</span>
             </p>
-            <CopyEmail email={basics.email} />
+            {/* email + socials share one 28 px row, same chip style */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <CopyEmail email={basics.email} />
+              {[
+                { label: "X (Twitter)", href: socials.twitter, icon: "simple-icons:x", size: "size-3" },
+                { label: "LinkedIn", href: socials.linkedin, icon: "mdi:linkedin", size: "size-3.5" },
+                { label: "GitHub", href: socials.github, icon: "mdi:github", size: "size-3.5" },
+              ].map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={s.label}
+                  title={s.label}
+                  className="grid size-7 place-items-center rounded-md border border-[var(--line)] bg-[var(--chip)] text-[var(--muted)] transition-all duration-200 hover:-translate-y-0.5 hover:text-[var(--fg)]"
+                >
+                  <Icon icon={s.icon} className={s.size} />
+                </a>
+              ))}
+              <a
+                href={basics.resume}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--fg)] px-2.5 text-[12px] font-semibold text-[var(--bg)] transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <Icon icon="lucide:file-text" className="size-3.5" />
+                Resume
+              </a>
+            </div>
+          </div>
+        </div>
+      </Shell>
+
+      {/* ------------------------------- about ------------------------------ */}
+      <div id="about" className="scroll-mt-14" />
+      <SectionHeader title="About" />
+      <Shell className="px-6 py-8 sm:px-8">
+        <div className="relative border border-dashed border-[var(--line)] p-5 text-[15px] leading-7 sm:p-6">
+          <CornerMarks />
+          <div className="space-y-4">
+          {about.map((line) => (
+            <p key={line}>
+              {line.split("**").map((part, i) =>
+                i % 2 ? (
+                  <strong key={i} className="font-semibold text-[var(--fg)]">{part}</strong>
+                ) : (
+                  <span key={i} className="text-[var(--muted)]">{part}</span>
+                ),
+              )}
+            </p>
+          ))}
           </div>
         </div>
       </Shell>
@@ -793,6 +874,19 @@ const OnyxPortfolio = () => {
               <ProjectCard key={p.name + i} project={p} index={i} />
             ))}
           </div>
+          <div className="group flex items-center justify-center border-t border-[var(--line)] py-5">
+            <span className="h-px w-12 bg-gradient-to-r from-transparent to-[var(--fg)] opacity-30 transition-opacity duration-300 group-hover:opacity-70 sm:w-20" />
+            <a
+              href={`${socials.github}?tab=repositories`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--card)] px-4 py-2 text-[13px] font-medium text-[var(--muted)] shadow-sm transition-colors hover:bg-[var(--hover)] hover:text-[var(--fg)]"
+            >
+              See all projects
+              <Icon icon="lucide:chevron-right" className="size-3.5" />
+            </a>
+            <span className="h-px w-12 bg-gradient-to-r from-[var(--fg)] to-transparent opacity-30 transition-opacity duration-300 group-hover:opacity-70 sm:w-20" />
+          </div>
         </Shell>
       </div>
 
@@ -815,21 +909,23 @@ const OnyxPortfolio = () => {
         }
       />
       <Shell className="px-6 py-6 sm:px-8">
-        <div className="onyx-scroll overflow-x-auto pb-2">
-          <div className="min-w-[640px]">
+        {/* Cells size to the column width, so a full-width screen never scrolls;
+            below sm the grid keeps a minimum width and scrolls instead. */}
+        <div className="onyx-scroll overflow-x-auto pb-2 sm:overflow-visible sm:pb-0">
+          <div className="min-w-[560px] sm:min-w-0">
             <div className="mb-1.5 flex justify-between pr-8 font-mono text-[10px] text-[var(--soft)]">
               {monthLabels.map((m, i) => (
                 <span key={m + i}>{m}</span>
               ))}
             </div>
-            <div className="grid grid-flow-col grid-rows-7 gap-[3px]">
+            <div className="grid auto-cols-fr grid-flow-col grid-rows-7 gap-[3px]">
               {heatmap.cells.map((lvl, i) =>
                 lvl === null ? (
-                  <span key={i} className="size-[10px]" />
+                  <span key={i} className="aspect-square w-full" />
                 ) : (
                   <span
                     key={i}
-                    className="size-[10px] rounded-[2px] bg-[var(--fg)] transition-transform duration-150 hover:scale-125"
+                    className="aspect-square w-full rounded-[2px] bg-[var(--fg)] transition-transform duration-150 hover:scale-125"
                     style={{ opacity: HEAT_OPACITY[lvl] }}
                   />
                 ),
@@ -916,7 +1012,6 @@ const OnyxPortfolio = () => {
 /* ------------------------------ project card ------------------------------- */
 
 function ProjectCard({ project: p, index }) {
-  const [c1, c2] = THUMB_GRADIENTS[index % THUMB_GRADIENTS.length];
   return (
     <div
       className={cn(
@@ -926,17 +1021,17 @@ function ProjectCard({ project: p, index }) {
         index === 1 && "sm:border-t-0",
       )}
     >
-      {/* gradient thumb holding a real screenshot in a browser frame */}
-      <div
-        className="relative h-40 overflow-hidden rounded-lg"
-        style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}
-      >
+      {/* quiet tinted thumb (no loud colours) holding a real screenshot in a browser frame */}
+      <div className="relative h-40 overflow-hidden rounded-lg border border-[var(--line)] bg-[linear-gradient(180deg,var(--hover),transparent)]">
+        <span className="pointer-events-none absolute -top-3 left-3 select-none text-[7rem] font-black leading-none opacity-[0.06]">
+          {p.name[0]}
+        </span>
         {p.featured && (
           <div className="absolute -right-9 top-4 z-10 rotate-45 bg-amber-300 px-10 py-1 text-center font-mono text-[9px] font-bold uppercase tracking-wider text-black shadow-md">
             Featured
           </div>
         )}
-        <div className="absolute inset-x-5 bottom-0 top-5 overflow-hidden rounded-t-lg bg-white shadow-xl transition-transform duration-500 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
+        <div className="absolute inset-x-5 bottom-0 top-5 overflow-hidden rounded-t-lg bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.12)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
           <div className="flex gap-1 border-b border-neutral-100 px-2.5 py-2">
             <span className="size-1.5 rounded-full bg-neutral-300" />
             <span className="size-1.5 rounded-full bg-neutral-300" />
@@ -967,15 +1062,19 @@ function ProjectCard({ project: p, index }) {
       <p className="mt-0.5 font-mono text-[11px] text-[var(--soft)]">{p.tag}</p>
       <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)] line-clamp-4">{p.description}</p>
 
-      {/* tech + links */}
-      <div className="mt-3.5 flex items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {p.tech.map((t) => (
+      {/* stack + links */}
+      <p className="mt-4 text-[10px] font-semibold uppercase tracking-widest text-[var(--soft)]">Stack</p>
+      <div className="mt-1.5 flex items-center justify-between gap-3">
+        <div className="-ml-2 flex flex-wrap gap-0.5">
+          {p.tech.map((t, i) => (
             <span
               key={t}
-              className="rounded-md border border-[var(--line)] bg-[var(--chip)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]"
+              className={cn(
+                "cursor-default rounded-sm px-2 py-0.5 font-mono text-[11px] text-[var(--muted)] transition-colors duration-300",
+                TAG_HOVER[(index + i) % TAG_HOVER.length],
+              )}
             >
-              {t}
+              #{t}
             </span>
           ))}
         </div>

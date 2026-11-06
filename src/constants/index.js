@@ -760,7 +760,7 @@ export const experiences = [
     date: "July 2025 - Present",
     tech: ["Next.js", "React", "Django", "FastAPI", "PostgreSQL", "AWS", "CI/CD", "DevOps", "AI Agents", "Postman"],
     points: [
-      "Lead engineer across 14+ production SaaS products on Django, FastAPI, Node.js, Next.js, PostgreSQL, Redis and AWS.",
+      "Led 6 SaaS products from 0 to 1 (14+ shipped overall); one now serves 500+ customers and grows every month. Django, FastAPI, Node.js, Next.js, PostgreSQL, Redis and AWS.",
       "Cut the TransferPitch transfers dashboard endpoint from roughly five minutes to under one second via query projection, a generated sort column, three-tier Redis caching and cursor pagination.",
       "Deduplicated roughly a million player records across four providers, taking match lookups from minutes to sub-second with PostgreSQL pg_trgm trigram and match-key indexes.",
       "Built the AI bookkeeping engine for cuiq (DRF, React, Plaid, Stripe, Gemini 2.5 Flash via OpenRouter); an A/B evaluation harness lifted transaction categorization from ~70% to over 90% on a labeled set.",
