@@ -1,69 +1,62 @@
 # Rohit Kumar Kashyap
 
-> Full-stack engineer from Kolkata, India, who builds things most people would pull a library for. He wrote his own PDF engine in Rust (MachPDF) and an open-source browser memory for AI agents (Dejo). 2 years in production, 6 SaaS products taken from 0 to 1, 3x hackathon winner, 54 commits shipped to Graphify (YC S26). Open to full-time remote roles.
+> Software engineer in Kolkata, India, focused on backend systems and production AI: payments, PostgreSQL, data pipelines, multi-tenant systems and LLM features that must be correct in production. Product Engineer (Full-Stack) at Techorigins since July 2025. 75 commits shipped to Graphify (YC S26, 154k stars), merged PRs in Rolldown, OpenClaw and Reflex, 3x hackathon winner (2026). Open to full-time remote roles.
 
 - Email: rohitkashyapmrt@gmail.com
 - Website: https://rohitbuilds.tech
+- Writing: https://rohitbuilds.tech/blog
 - GitHub: https://github.com/rohit-jsfreaky
 - LinkedIn: https://www.linkedin.com/in/r2609/
 - X: https://x.com/rohit_jsfreaky
 - Resume (PDF): https://rohitbuilds.tech/Rohit_Kumar_Kashyap_Resume.pdf
 
-## MachPDF: a full PDF suite on an engine he wrote from scratch
+## Work: Techorigins, Product Engineer (Full-Stack), July 2025 to now
 
-https://machpdf.rohitbuilds.tech
+- Re-architected a live LLM chatbot so the model only extracts the customer's words as strict JSON and the backend makes every decision, checking parts against an 875-part catalogue and VINs via NHTSA. 1,420 replayed chats: 0 invented parts.
+- Rebuilt an LLM transaction categorizer as a batched, validated pipeline with rules in code and an UNCERTAIN path to human review. Accuracy on an accountant-labelled ledger went from 60-65% to over 85%; cost per account fell from $11 to $1.50.
+- Fixed a billing defect where duplicate payment webhooks, sent about 1 second apart, granted credits twice: an idempotency ledger keyed on payment ID, claimed with INSERT ON CONFLICT in the same transaction as the grant.
+- Took a transfer news feed from about 5 minutes to under 1 second by removing 7 correlated subqueries per row, reading a precomputed field, adding 10 PostgreSQL indexes and a Redis cache.
+- Cut a 500-row bulk approve from 7,437 queries (about 10 seconds) to 13 with set-based writes and rows locked in id order, and proved identical behaviour with 600 randomized old-versus-new scenarios.
+- Designed database-enforced tenant isolation for a live clinic system: PostgreSQL row-level security on 40+ tables with the clinic bound per transaction, so a missed filter returns nothing.
+- Stack: Python, Django, Django REST Framework, FastAPI, Celery, PostgreSQL, Redis, Stripe, Plaid, React, Next.js, AWS.
 
-Every PDF tool (merge, compress, convert, sign, redact, OCR, read aloud and more) running fully inside the browser. Files never leave the device, so there is nothing to upload and nothing to wait for.
-
-- **Zero third-party code in the engine.** About 52,000 lines of Rust in 8 crates, compiled to WebAssembly. No pdf.js, no pdf-lib, no PDFium, no Ghostscript, no tesseract.
-- **He wrote every layer himself:** the PDF parser and writer (with broken-file recovery), deflate/zlib/ZIP, JPEG/PNG/CCITT fax/JBIG2 codecs, a font engine with OpenType shaping including Devanagari, a renderer, a layout engine with Knuth-Plass line breaking, Word/Excel/PowerPoint/EPUB readers and writers, and a neural-network inference engine with WASM SIMD kernels.
-- **On-device AI:** OCR in 12 languages (PP-OCRv5), handwriting reading (TrOCR), speech to text (Moonshine) and text to speech (Kokoro). These are open models; the engine that runs them in the browser is his.
-- **Benchmarked against a leading online PDF suite**, 65 jobs on real files (up to 129 MB, 600 pages), time from upload to download plus peak memory and output quality:
-  - Faster on **50 of 55** head-to-head jobs. **Median 7.9x faster, up to 170x.**
-  - About **half the memory** (median 1.9x less).
-  - PowerPoint to PDF: **0.6 s vs 104 s**, closer to Microsoft Office's own output.
-  - Redact a 245-page file: **3.5 s vs 523 s**, while keeping every other word (the other site kept 36%).
-  - OCR on a 20-page scan: **57 s vs 837 s**, 7,558 words found vs 140.
-  - On 10 more jobs the other site produced no file at all (Hindi OCR, PDF to JPG, CSV to PDF, a 129 MB compress); MachPDF finished all of them.
-- Honest list of where it is still slower is kept in the project's benchmark notes (handwriting reading speed, Word-to-PDF look on a 219-page handbook).
-
-## Dejo: a browser your AI agent remembers
-
-https://dejo.run · https://github.com/dejohq/dejo-mcp · `pip install dejo-mcp`
-
-AI agents can use websites, but they forget how every single time. Dejo gives Claude Code, Codex, Cursor or any MCP client a browser with a memory: the agent walks a site once, Dejo writes down the route, and every run after that is **one tool call, no page reading, zero model calls**. When the site changes, Dejo repairs only the step that moved.
-
-- **19 tasks on 12 real, lesser-known websites** (answers written down before any tool ran):
-  - Dejo: **19/19 correct**. Playwright MCP: 17/19. Playwright CLI: 18/19.
-  - Every run after the first: **78% fewer tokens** than Playwright MCP, **$0.02 vs $0.23** per run, and 17 of 19 repeats were a single tool call.
-  - First run, while still learning: 38% fewer tokens than Playwright MCP.
-- **Reliability suite of 50 hard real-site cases** (iframes, shadow DOM, custom dropdowns, date pickers, infinite scroll): Dejo passes **47/50**, plain Playwright 43/50.
-- Earlier benchmark, 90 fresh Claude sessions: 52% fewer tool calls and 47% fewer tokens than Playwright MCP.
-- Open source (MIT), published on PyPI. Won the **Sibyl Labs hackathon** (it was called Cairn then).
-- Every number comes from a script in the repo with the raw results beside it; anyone can rerun them.
-
-## Work
-
-- **Techorigins**, Software Engineer (Full-Stack), July 2025 to now.
-  - Led **6 SaaS products from 0 to 1** (14+ shipped overall). One now serves **500+ customers** and grows every month.
-  - Took a dashboard endpoint from **~5 minutes to under 1 second** (query projection, a generated sort column, three-tier Redis caching, cursor pagination).
-  - Deduplicated **~1M records across 4 data providers** with PostgreSQL pg_trgm.
-  - Built an eval harness that moved an LLM transaction classifier from **~70% to over 90%** accuracy.
-  - Stack: Django, FastAPI, Node.js, Next.js, PostgreSQL, Redis, AWS.
-- Earlier: React.js Developer at Revenza Tech, React Native intern at CoRider (real-time chat for 500+ users, ~40% faster app), Software Developer intern at Cogent Web Services.
-
-## More projects
-
-- **Tieout**: an agent that only works the invoices that broke. It investigates each exception, asks a human once, and learns the policy from that one decision. Built in about 3 hours; won Syndicate by Maximor.
-- **Shipped**: turns any public GitHub repo's latest release into a release email, a changelog page and a PDF digest. Won Build with Elements by Unlayer (YC W22).
-- **Ichor**: watches a coding agent while it works and stops it when it goes past the job it was given.
-- **MotherTongue**: one video ad in, a different ready-to-run version for each audience out, with the price and brand facts locked.
+Earlier: React.js Developer at Revenza Tech; SDE intern (React Native) at CoRider; Software Developer intern at Cogent Web Services; MERN intern at Zidio.
 
 ## Open source
 
-- **Graphify** (YC S26, 143k stars): 54 commits shipped, including a Python call-graph feature, a 1.5x faster Windows build and ~300x faster MCP path queries.
-- **OpenClaw** (394k stars) and **Reflex** (29k stars): one merged PR each.
+- **Graphify** (YC S26, 154k stars): 75 commits shipped to the main branch, mostly bugs he found himself across parsers for 15 languages. A name-collision index cut sympy's graph build from 1,325 s to 139 s; a parse memo dropped Django's peak memory from 1.4 GB to 0.43 GB; MCP shortest-path queries got about 300x faster.
+- **Rolldown** (Vite's Rust bundler, 14k stars): merged PR #10648, UMD dependencies no longer use the host page's AMD loader, with a regression test.
+- **OpenClaw** (395k stars): merged PR #122591, default memory vaults kept in the configured state directory.
+- **Reflex** (29k stars): merged PR #6875, a tutorial dialog fix.
+
+## Projects
+
+### Dejo: browser memory for AI agents
+https://dejo.run · https://github.com/dejohq/dejo-mcp · `pip install dejo-mcp`
+
+Learns a website task once, then replays it as one tool call with zero model calls; when a site changes, only the broken step is repaired. On 19 real-site tasks: 19/19 correct vs 17/19 for Playwright MCP, with 78% fewer tokens ($0.02 vs $0.23) per repeat run. 20k lines of Python, 1,876 tests, about 1,000 PyPI downloads a month. Won the Sibyl Labs hackathon.
+
+### MachPDF: a PDF suite on his own Rust engine
+https://machpdf.rohitbuilds.tech
+
+57 PDF tools running fully in the browser on a 52k-line Rust engine compiled to WebAssembly, with zero third-party crates: his own PDF parser, compression, codecs, fonts and neural OCR in 12 languages. Against a leading online PDF suite on 64 real-file jobs: faster on 49 of 54 head-to-head jobs (median 7x, up to 170x), less memory on 47, and finished 10 jobs the other site could not.
+
+### Pinned: a version-aware API graph for coding agents
+https://github.com/rohit-jsfreaky/pinned
+
+1,012,306 APIs across 282 releases of 26 Python libraries, so coding agents can check code against the exact installed version. Wrong-version API errors fell 40% on 169 held-out GitChameleon 2.0 tasks.
+
+## Writing
+
+- Two webhooks, one payment: making credit grants idempotent — https://rohitbuilds.tech/blog/idempotent-payment-webhooks
+- 7,437 queries to 13: rewriting a bulk action and proving nothing changed — https://rohitbuilds.tech/blog/bulk-action-7437-queries-to-13
+- Don't let the LLM decide: extract with the model, decide in code — https://rohitbuilds.tech/blog/llm-extracts-backend-decides
+- Getting an LLM transaction categorizer from 60% to over 85% — https://rohitbuilds.tech/blog/llm-categorizer-60-to-85
+- Tenant isolation that fails closed: PostgreSQL row-level security with pooled connections — https://rohitbuilds.tech/blog/postgres-rls-tenant-isolation
+- From about 5 minutes to under a second: the cost of correlated subqueries — https://rohitbuilds.tech/blog/correlated-subqueries-5-minutes-to-1-second
+- One wrong cache key behind about a third of our 'unknown' results — https://rohitbuilds.tech/blog/one-wrong-key-third-of-unknowns
+- Thundering herd against a rate-limited API: one limiter for every thread — https://rohitbuilds.tech/blog/thundering-herd-shared-rate-limiter
 
 ## Skills
 
-Python, TypeScript, JavaScript, Rust, SQL · React, Next.js, React Native · Django, FastAPI, Node.js · PostgreSQL, Redis, MongoDB, pgvector · AI agents, MCP, LLM evaluation, RAG · WebAssembly · Docker, AWS, Cloudflare, GitHub Actions.
+Python, TypeScript, JavaScript, Rust, SQL · Django, Django REST Framework, FastAPI, Node.js, Celery · PostgreSQL, Redis, pgvector, MongoDB · Stripe, Plaid, webhooks · LLM evaluation, structured output, RAG, embeddings, AI agents, MCP · React, Next.js, React Native · Docker, AWS, Cloudflare, GitHub Actions, WebAssembly.

@@ -10,6 +10,8 @@ import {
   packages,
   contributions,
 } from "./data/onyxData";
+import { posts, postBySlug, readMinutes } from "./data/posts";
+import { Markdown } from "./lib/markdown";
 
 /**
  * Onyx — a bold black-and-white "craft" portfolio: bordered center column,
@@ -247,7 +249,7 @@ function PixelGlow({ color, active, originRef }) {
 }
 
 /** One open-source project: logo, count, and a pixel glow in its colour on hover. */
-function ContributionCell({ item, last }) {
+function ContributionCell({ item, index }) {
   const [hot, setHot] = useState(false);
   const logoRef = useRef(null);
   const on = () => setHot(true);
@@ -264,8 +266,12 @@ function ContributionCell({ item, last }) {
       onBlur={off}
       aria-label={`${item.repo}: ${item.count} ${item.unit}, ${item.stars} stars on GitHub`}
       className={cn(
-        "group relative isolate flex aspect-[4/5] flex-col items-center justify-between overflow-hidden px-2.5 py-4 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--soft)] sm:aspect-[5/4] sm:px-4 sm:py-5",
-        !last && "border-r border-[var(--line)]",
+        "group relative isolate flex aspect-[4/5] flex-col items-center justify-between gap-3 overflow-hidden px-2.5 py-4 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--soft)] sm:px-4 sm:py-5",
+        "border-[var(--line)]",
+        // 2 columns on phones, 4 from sm up
+        index < 2 && "border-b sm:border-b-0",
+        index % 2 === 0 && "border-r",
+        index === 1 && "sm:border-r",
       )}
     >
       <PixelGlow color={item.color} active={hot} originRef={logoRef} />
@@ -282,7 +288,7 @@ function ContributionCell({ item, last }) {
 
       <span
         ref={logoRef}
-        className="relative size-11 overflow-hidden rounded-xl ring-1 ring-white/10 transition-[transform,box-shadow] duration-500 ease-out group-hover:scale-110 sm:size-14 sm:rounded-[14px]"
+        className="relative size-11 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10 transition-[transform,box-shadow] duration-500 ease-out group-hover:scale-110 sm:size-14 sm:rounded-[14px]"
         style={{ boxShadow: hot ? `0 0 36px -6px ${item.color}` : "0 0 0 0 transparent" }}
       >
         <img src={item.logo} alt="" width={56} height={56} className="h-full w-full object-cover" />
@@ -345,6 +351,7 @@ function useNpmDownloads(names) {
   const key = names.join(",");
 
   useEffect(() => {
+    if (!key) return undefined;
     let cancelled = false;
     const today = new Date().toISOString().slice(0, 10);
     Promise.all(
@@ -611,10 +618,11 @@ function buildFallbackHeatmap(seedText) {
 
 /** Live GitHub contributions for the last year (public API, no auth). */
 function useGithubHeatmap(user) {
-  const fallback = useMemo(() => buildFallbackHeatmap(user), [user]);
+  const fallback = useMemo(() => buildFallbackHeatmap(user ?? ""), [user]);
   const [heatmap, setHeatmap] = useState(fallback);
 
   useEffect(() => {
+    if (!user) return undefined;
     let cancelled = false;
     fetch(`https://github-contributions-api.jogruber.de/v4/${user}?y=last`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("bad status"))))
@@ -641,8 +649,16 @@ function useGithubHeatmap(user) {
 
 /* --------------------------------- page ----------------------------------- */
 
-const OnyxPortfolio = () => {
+const OnyxPortfolio = ({ route = { page: "home" } }) => {
   const [dark, setDark] = useState(true);
+  const isHome = route.page === "home";
+  const post = route.page === "post" ? postBySlug[route.slug] : null;
+  // links to home sections work from the blog pages too
+  const home = (hash) => (isHome ? hash : `/${hash}`);
+  useEffect(() => {
+    if (route.page === "blog") document.title = "Writing · Rohit Kumar Kashyap";
+    else if (post) document.title = `${post.title} · Rohit Kumar Kashyap`;
+  }, [route.page, post]);
   // "d" switches the theme, like heyalok.com; ignored while typing in a field.
   useEffect(() => {
     const onKey = (e) => {
@@ -653,10 +669,10 @@ const OnyxPortfolio = () => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const heatmap = useGithubHeatmap(basics.githubUser);
+  const heatmap = useGithubHeatmap(isHome ? basics.githubUser : null);
   const socials = basics.socials;
   const currentJob = experienceList[0];
-  const npmDownloads = useNpmDownloads(packages.map((p) => p.name));
+  const npmDownloads = useNpmDownloads(isHome ? packages.map((p) => p.name) : []);
   const npmTotal = Object.values(npmDownloads).reduce((a, b) => a + b, 0);
 
   const monthLabels = useMemo(() => {
@@ -681,15 +697,16 @@ const OnyxPortfolio = () => {
       {/* ------------------------------- nav ------------------------------- */}
       <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/85 backdrop-blur-md">
         <Shell className="flex items-center justify-between px-6 py-3 sm:px-8">
-          <a href="#top" style={serif} className="text-xl tracking-wide">
+          <a href={isHome ? "#top" : "/"} style={serif} className="text-xl tracking-wide">
             {basics.firstName}
           </a>
           <nav className="flex items-center gap-5 text-[13px] text-[var(--muted)]">
             {[
-              ["Home", "#top"],
-              ["About", "#about"],
-              ["Projects", "#projects"],
-              ["Contact", "#contact"],
+              ["Home", isHome ? "#top" : "/"],
+              ["About", home("#about")],
+              ["Projects", home("#projects")],
+              ["Blog", "/blog"],
+              ["Contact", home("#contact")],
             ].map(([label, href]) => (
               <a key={href} href={href} className="group relative transition-colors hover:text-[var(--fg)]">
                 {label}
@@ -709,6 +726,11 @@ const OnyxPortfolio = () => {
         </Shell>
       </header>
 
+      {route.page === "blog" && <BlogIndexPage />}
+      {route.page === "post" && <BlogPostPage post={post} />}
+
+      {isHome && (
+      <>
       {/* ------------------------------ banner ------------------------------ */}
       <Shell className="px-2 pt-2 sm:px-3 sm:pt-3">
         <div className="relative h-36 overflow-hidden bg-[#0c1f1d] sm:h-44">
@@ -815,11 +837,31 @@ const OnyxPortfolio = () => {
         }
       />
       <Shell>
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4">
           {contributions.map((c, i) => (
-            <ContributionCell key={c.repo} item={c} last={i === contributions.length - 1} />
+            <ContributionCell key={c.repo} item={c} index={i} />
           ))}
         </div>
+      </Shell>
+
+      {/* ------------------------------ writing ----------------------------- */}
+      <SectionHeader
+        title="Writing"
+        aside={
+          <a
+            href="/blog"
+            className="group flex items-center gap-1 font-mono text-[12px] text-[var(--muted)] transition-colors hover:text-[var(--fg)]"
+          >
+            All posts
+            <Icon
+              icon="lucide:arrow-up-right"
+              className="size-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            />
+          </a>
+        }
+      />
+      <Shell>
+        <PostList items={posts.slice(0, 4)} />
       </Shell>
 
       {/* ------------------------------ contact ----------------------------- */}
@@ -993,6 +1035,9 @@ const OnyxPortfolio = () => {
         </Shell>
       </div>
 
+      </>
+      )}
+
       {/* ------------------------------- footer ----------------------------- */}
       <GapBand h="h-5" />
       <div className="w-full border-t border-[var(--line)]">
@@ -1008,6 +1053,112 @@ const OnyxPortfolio = () => {
     </div>
   );
 };
+
+/* ---------------------------------- blog ----------------------------------- */
+
+const formatDate = (iso) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+
+function PostList({ items }) {
+  return items.map((p, i) => (
+    <a
+      key={p.slug}
+      href={`/blog/${p.slug}`}
+      className={cn(
+        "group block px-6 py-5 transition-colors duration-200 hover:bg-[var(--hover)] sm:px-8",
+        i > 0 && "border-t border-[var(--line)]",
+      )}
+    >
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="text-[15px] font-semibold leading-snug">{p.title}</h3>
+        <Icon
+          icon="lucide:arrow-up-right"
+          className="size-3.5 shrink-0 text-[var(--soft)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--fg)]"
+        />
+      </div>
+      <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)]">{p.description}</p>
+      <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--soft)]">
+        <span>{formatDate(p.date)}</span>
+        <span>{readMinutes(p)} min read</span>
+        {p.tags.map((t) => (
+          <span key={t}>#{t.toLowerCase().replace(/\s+/g, "-")}</span>
+        ))}
+      </p>
+    </a>
+  ));
+}
+
+function BlogIndexPage() {
+  return (
+    <>
+      <Shell className="px-6 pb-8 pt-12 sm:px-8">
+        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[var(--soft)]">Engineering notes</p>
+        <h1 style={serif} className="mt-3 text-[40px] leading-tight tracking-wide">
+          Writing
+        </h1>
+        <p className="mt-3 max-w-xl text-[14.5px] leading-7 text-[var(--muted)]">
+          Write-ups of real production problems I have worked on: payments, PostgreSQL, LLM systems and
+          concurrency. Client products are described by pattern, and the code samples are small examples written for
+          each post.
+        </p>
+      </Shell>
+      <SectionHeader title={`${posts.length} posts`} />
+      <Shell>
+        <PostList items={posts} />
+      </Shell>
+    </>
+  );
+}
+
+function BlogPostPage({ post }) {
+  if (!post) {
+    return (
+      <Shell className="px-6 py-20 text-center sm:px-8">
+        <h1 style={serif} className="text-[34px]">Post not found</h1>
+        <a href="/blog" className="mt-4 inline-block text-[14px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--fg)]">
+          See all posts
+        </a>
+      </Shell>
+    );
+  }
+  const i = posts.indexOf(post);
+  const next = posts[(i + 1) % posts.length];
+  return (
+    <>
+      <Shell className="px-6 pb-8 pt-10 sm:px-8">
+        <a
+          href="/blog"
+          className="group inline-flex items-center gap-1.5 font-mono text-[12px] text-[var(--muted)] transition-colors hover:text-[var(--fg)]"
+        >
+          <Icon icon="lucide:arrow-left" className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
+          All posts
+        </a>
+        <h1 style={serif} className="mt-6 text-[36px] leading-[1.1] tracking-wide sm:text-[42px]">
+          {post.title}
+        </h1>
+        <p className="mt-4 text-[15px] leading-7 text-[var(--muted)]">{post.description}</p>
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--soft)]">
+          <span>{basics.name}</span>
+          <span>{formatDate(post.date)}</span>
+          <span>{readMinutes(post)} min read</span>
+          {post.tags.map((t) => (
+            <span key={t}>#{t.toLowerCase().replace(/\s+/g, "-")}</span>
+          ))}
+        </p>
+      </Shell>
+      <GapBand />
+      <Shell className="px-6 pb-12 pt-4 sm:px-8">
+        <article className="text-[15.5px] leading-[1.8] text-[var(--muted)]">
+          <Markdown source={post.body} />
+        </article>
+      </Shell>
+      <SectionHeader title="Next post" />
+      <Shell>
+        <PostList items={[next]} />
+      </Shell>
+    </>
+  );
+}
 
 /* ------------------------------ project card ------------------------------- */
 
