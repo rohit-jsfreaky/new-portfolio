@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { posts } from "./src/data/posts.js";
 
-const SITE = "https://rohitbuilds.tech";
+const SITE = "https://www.rohitbuilds.tech";
 
 const escapeHtml = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

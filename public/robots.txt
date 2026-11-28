@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://rohitbuilds.tech/sitemap.xml
+Sitemap: https://www.rohitbuilds.tech/sitemap.xml
